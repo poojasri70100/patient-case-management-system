@@ -1,0 +1,2610 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Patient Case Management System | Digital Health Record System</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --teal-dark: #065f73;
+      --teal-primary: #0097b2;
+      --teal-hover: #0d7a94;
+      --bg-soft: #eef5f8;
+      --card-shadow: 0 10px 25px -5px rgba(6, 95, 115, 0.08), 0 8px 10px -6px rgba(6, 95, 115, 0.04);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: var(--bg-soft);
+      color: #0f2933;
+      margin: 0;
+      padding: 0;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    .app-card {
+      background: #ffffff;
+      border-radius: 16px;
+      box-shadow: var(--card-shadow);
+      border: 1px solid rgba(0, 151, 178, 0.12);
+    }
+
+    .btn-teal {
+      background-color: var(--teal-primary);
+      color: #ffffff;
+      border-radius: 8px;
+      font-weight: 600;
+      transition: background-color 0.2s ease, transform 0.1s ease;
+    }
+
+    .btn-teal:hover {
+      background-color: var(--teal-hover);
+    }
+
+    .btn-teal:active {
+      transform: scale(0.99);
+    }
+
+    .nav-pill {
+      background-color: var(--teal-primary);
+      color: #ffffff;
+      border-radius: 8px;
+      padding: 0.45rem 0.85rem;
+      font-size: 0.84rem;
+      font-weight: 600;
+      transition: all 0.2s ease;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .nav-pill:hover {
+      background-color: #00b2d1;
+      transform: translateY(-1px);
+    }
+
+    .nav-pill.active {
+      background-color: #ffffff;
+      color: var(--teal-dark);
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+    }
+
+    .abnormal-cell {
+      background-color: #fecaca !important;
+      color: #991b1b !important;
+      font-weight: 700;
+    }
+
+    .table-header-teal th {
+      background-color: #d9eef3;
+      color: #0f3944;
+      font-weight: 700;
+      border: 1px solid #b8dce5;
+      padding: 0.65rem 0.85rem;
+      text-align: left;
+      font-size: 0.9rem;
+    }
+
+    .data-table td {
+      border: 1px solid #cbd5e1;
+      padding: 0.65rem 0.85rem;
+      font-size: 0.9rem;
+      color: #1e293b;
+      vertical-align: middle;
+    }
+
+    .form-input {
+      width: 100%;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      padding: 0.65rem 0.85rem;
+      font-size: 0.95rem;
+      color: #0f2933;
+      background-color: #ffffff;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .form-input:focus {
+      outline: none;
+      border-color: var(--teal-primary);
+      box-shadow: 0 0 0 3px rgba(0, 151, 178, 0.15);
+    }
+
+    @media print {
+      .no-print {
+        display: none !important;
+      }
+      body {
+        background: #ffffff !important;
+      }
+      .print-container {
+        box-shadow: none !important;
+        border: none !important;
+        width: 100% !important;
+        max-width: 100% !important;
+        padding: 0 !important;
+        margin: 0 !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- Toast / Message Banner -->
+  <div id="toast-container" class="fixed top-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full px-3 sm:px-0 no-print"></div>
+
+  <!-- Main App Root -->
+  <div id="app" class="min-h-screen flex flex-col"></div>
+
+  <!-- Printable Patient Summary Report Modal -->
+  <div id="summary-modal" class="fixed inset-0 z-40 hidden bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-6 overflow-y-auto">
+    <div class="print-container bg-white rounded-2xl shadow-2xl max-w-4xl w-full p-5 sm:p-8 my-auto border border-teal-100">
+      <div class="flex flex-wrap items-center justify-between gap-3 border-b pb-4 mb-5">
+        <div>
+          <span class="text-xs font-bold uppercase tracking-wider text-[#0097b2]">26CS101 Software Development Practices • SKCET</span>
+          <h2 class="text-2xl font-extrabold text-[#065f73]">Patient Summary Report</h2>
+          <p id="summary-generated-time" class="text-xs text-slate-500 mt-0.5"></p>
+        </div>
+        <div class="flex items-center gap-2 no-print">
+          <button onclick="window.print()" class="btn-teal px-4 py-2 text-sm flex items-center gap-1.5">
+            <span>Print Report</span>
+          </button>
+          <button onclick="closeSummaryModal()" class="px-3.5 py-2 rounded-lg border border-slate-300 text-slate-700 hover:bg-slate-100 text-sm font-semibold">
+            Close
+          </button>
+        </div>
+      </div>
+      <div id="summary-modal-content" class="space-y-6 text-sm text-slate-700"></div>
+    </div>
+  </div>
+
+  <script>
+    /**
+     * Patient Case Management System (PCMS)
+     * Single-page interactive application backed by browser localStorage.
+     * Pre-populated with sample data matching the 26CS101 SDP presentation screenshots.
+     */
+    const STORAGE_KEY = 'pcms_26cs101_state_v1';
+    const DOCTOR_ACCESS_CODE = 'DOC2026';
+    const ADMIN_ACCESS_CODE = 'ADM2026';
+
+    const EYE_OPEN_SVG = `<svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>`;
+    const EYE_CLOSED_SVG = `<svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l3.59 3.59m0 0A9.953 9.953 0 0112 5c4.478 0 8.268 2.943 9.543 7a10.025 10.025 0 01-4.132 5.411m0 0L21 21"/></svg>`;
+
+    function getDefaultState() {
+      return {
+        authScreen: 'login', // 'login' | 'register' | 'forgot'
+        currentUser: null,
+        activeTab: 'dashboard',
+        users: [
+          {
+            fullName: 'Meena Krishnan',
+            username: 'meena1',
+            password: 'password123',
+            role: 'Patient',
+            phone: '9876543210'
+          },
+          {
+            fullName: 'Asha',
+            username: 'asha1',
+            password: 'password123',
+            role: 'Patient',
+            phone: '9876543210'
+          },
+          {
+            fullName: 'Dr. Ravi',
+            username: 'ravi_doc',
+            password: 'password123',
+            role: 'Doctor',
+            phone: '9845011223'
+          },
+          {
+            fullName: 'System Admin',
+            username: 'admin',
+            password: 'password123',
+            role: 'Admin',
+            phone: '9845099887'
+          }
+        ],
+        profile: {
+          fullName: 'Meena Krishnan',
+          dob: '2001-03-14',
+          gender: 'Female',
+          phone: '9876543210',
+          email: 'meena.krishnan@example.com',
+          address: '12, Gandhi Nagar, Coimbatore',
+          bloodGroup: 'B+',
+          emergencyName: 'Ravi Krishnan',
+          emergencyPhone: '9876501234',
+          insurancePolicy: 'Star Health - Policy SH12345',
+          primaryDoctor: 'Dr. Ravi'
+        },
+        medicalHistory: [
+          { id: 'mh1', date: '2026-11-02', type: 'Illness', doctor: 'Dr. Ravi', details: 'Viral fever with headache' },
+          { id: 'mh2', date: '2025-08-20', type: 'Operation', doctor: 'Dr. Priya', details: 'Appendix surgery' },
+          { id: 'mh3', date: '2024-01-10', type: 'Chronic Disease', doctor: 'Dr. Ravi', details: 'Hypertension diagnosed' },
+          { id: 'mh4', date: '2023-02-10', type: 'Vaccination', doctor: 'Dr. Priya', details: 'Tetanus booster' },
+          { id: 'mh5', date: '2022-05-15', type: 'Vaccination', doctor: 'Dr. Priya', details: 'COVID-19 vaccine' },
+          { id: 'mh6', date: '2025-08-20', type: 'Admission', doctor: 'Dr. Priya', details: 'City Care Hospital, 5 days' }
+        ],
+        allergies: [
+          { id: 'al1', date: '2026-10-02', allergen: 'Penicillin', type: 'Drug', severity: 'Severe', reaction: 'Skin rash', status: 'Doctor Confirmed' },
+          { id: 'al2', date: '2026-10-15', allergen: 'Peanuts', type: 'Food', severity: 'Moderate', reaction: 'Itching', status: 'Self-reported' },
+          { id: 'al3', date: '2026-10-20', allergen: 'Dust', type: 'Environmental', severity: 'Mild', reaction: 'Sneezing', status: 'Doctor Confirmed' }
+        ],
+        medications: [
+          { id: 'med1', name: 'Paracetamol', dose: '500 mg', instructions: 'Twice daily after food', startDate: '2026-12-06', endDate: '2026-12-12', status: 'Active', takenToday: false },
+          { id: 'med2', name: 'Vitamin D3', dose: '60000 IU', instructions: 'Once weekly', startDate: '2026-11-01', endDate: '2027-01-31', status: 'Active', takenToday: false },
+          { id: 'med3', name: 'Vitamin C', dose: '500 mg', instructions: 'Once daily', startDate: '2026-10-01', endDate: '2026-10-10', status: 'Completed', takenToday: false },
+          { id: 'med4', name: 'Ibuprofen', dose: '200 mg', instructions: 'After food', startDate: '2026-09-05', endDate: '2026-09-08', status: 'Stopped', takenToday: false }
+        ],
+        healthReadings: [
+          { id: 'hr1', date: '2026-12-08', bp: '118/78', hr: 72, temp: 36.8, weight: 58, height: 160, spo2: 98, bmi: '22.7' },
+          { id: 'hr2', date: '2026-12-08', bp: '152/96', hr: 108, temp: 38.2, weight: 58, height: 160, spo2: 93, bmi: '22.7' }
+        ],
+        consultations: [
+          { id: 'con1', date: '2026-12-08', doctor: 'Dr. Ravi (General Physician)', concern: 'Fever and headache', diagnosis: 'Viral fever', treatment: 'Rest, fluids and Paracetamol', followup: '2026-12-15' },
+          { id: 'con2', date: '2026-10-15', doctor: 'Dr. Priya (General Medicine)', concern: 'Body pain', diagnosis: 'Muscle pain', treatment: 'Physiotherapy and rest', followup: '2026-10-22' }
+        ],
+        appointments: [
+          { id: 'apt1', date: '2026-12-15', time: '10:00', doctor: 'Dr. Ravi', specialty: 'General Physician', mode: 'In-person', notes: 'Routine follow-up', status: 'Booked' }
+        ],
+        alerts: [
+          { id: 'alt1', text: 'Medicine reminder: Paracetamol 500 mg at 08:00 AM', read: false },
+          { id: 'alt2', text: 'Medicine reminder: Vitamin D3 due today', read: false },
+          { id: 'alt3', text: 'Appointment reminder: Dr. Ravi on 2026-12-15 at 10:00 AM', read: false },
+          { id: 'alt4', text: 'Abnormal reading: BP 152/96, HR 108, SpO2 93%', read: false },
+          { id: 'alt5', text: 'New laboratory report is available', read: false }
+        ],
+        reports: [
+          { id: 'rep1', date: '2026-12-07', fileName: 'blood-test.pdf', category: 'Blood Test', size: '220 KB', mimeType: 'application/pdf' },
+          { id: 'rep2', date: '2026-12-05', fileName: 'chest-xray.jpg', category: 'X-Ray', size: '1.2 MB', mimeType: 'image/jpeg' },
+          { id: 'rep3', date: '2026-12-01', fileName: 'prescription.pdf', category: 'Prescription', size: '98 KB', mimeType: 'application/pdf' }
+        ],
+        adminStats: {
+          totalPatients: 3,
+          doctors: 2,
+          totalLogins: 12
+        },
+        auditLogs: [
+          { id: 'log1', time: '2026-12-09 09:05', user: 'Dr. Ravi', role: 'Doctor' },
+          { id: 'log2', time: '2026-12-09 08:40', user: 'Meena Krishnan', role: 'Patient' },
+          { id: 'log3', time: '2026-12-08 18:12', user: 'Admin', role: 'Admin' }
+        ],
+        // Transient Forgot Password OTP flow state
+        otpFlow: {
+          step: 'request', // 'request' | 'verify' | 'reset'
+          username: '',
+          maskedPhone: '',
+          otpCode: null,
+          expiresAt: null,
+          attempts: 0
+        },
+        // Search/Filter states
+        filters: {
+          historySearch: '',
+          historyType: 'All Types',
+          reportSearch: ''
+        }
+      };
+    }
+
+    let state = loadState();
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) {
+          const initial = getDefaultState();
+          saveState(initial);
+          return initial;
+        }
+        const parsed = JSON.parse(raw);
+        return {
+          ...getDefaultState(),
+          ...parsed,
+          otpFlow: { ...getDefaultState().otpFlow, ...(parsed.otpFlow || {}) },
+          filters: { ...getDefaultState().filters, ...(parsed.filters || {}) }
+        };
+      } catch (err) {
+        console.error('Failed to load state from localStorage:', err);
+        return getDefaultState();
+      }
+    }
+
+    function saveState(nextState = state) {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(nextState));
+      } catch (err) {
+        console.error('Failed to save state to localStorage:', err);
+        showToast('Storage warning: Unable to persist changes.', 'error');
+      }
+    }
+
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toast-container');
+      if (!container) return;
+      const palette = {
+        success: 'bg-emerald-700 text-white border-emerald-500',
+        error: 'bg-rose-700 text-white border-rose-500',
+        warning: 'bg-amber-600 text-white border-amber-400',
+        info: 'bg-[#065f73] text-white border-cyan-400'
+      };
+      const el = document.createElement('div');
+      el.className = `px-4 py-3 rounded-xl shadow-lg border text-sm font-medium transition-all duration-300 ${palette[type] || palette.info}`;
+      el.textContent = message;
+      container.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transform = 'translateY(-6px)';
+        setTimeout(() => el.remove(), 250);
+      }, 3600);
+    }
+
+    function formatNowTimestamp() {
+      const d = new Date();
+      const pad = (n) => String(n).padStart(2, '0');
+      return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+    }
+
+    function getGreeting() {
+      const hour = new Date().getHours();
+      if (hour < 12) return 'Good Morning';
+      if (hour < 17) return 'Good Afternoon';
+      return 'Good Evening';
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function togglePasswordVisibility(inputId, btnEl) {
+      const input = document.getElementById(inputId);
+      if (!input) return;
+      const isPassword = input.type === 'password';
+      input.type = isPassword ? 'text' : 'password';
+      if (btnEl) {
+        btnEl.innerHTML = isPassword ? EYE_CLOSED_SVG : EYE_OPEN_SVG;
+      }
+    }
+
+    // ==================== AUTHENTICATION HANDLERS ====================
+
+    function setAuthScreen(screen) {
+      state.authScreen = screen;
+      if (screen === 'forgot') {
+        state.otpFlow = {
+          step: 'request',
+          username: '',
+          maskedPhone: '',
+          otpCode: null,
+          expiresAt: null,
+          attempts: 0
+        };
+      }
+      saveState();
+      render();
+    }
+
+    function handleLogin(event) {
+      event.preventDefault();
+      try {
+        const username = document.getElementById('login-username').value.trim();
+        const password = document.getElementById('login-password').value;
+
+        if (!username || !password) {
+          showToast('Please enter both username and password.', 'error');
+          return;
+        }
+
+        const matchedUser = state.users.find(
+          (u) => u.username.toLowerCase() === username.toLowerCase() && u.password === password
+        );
+
+        if (!matchedUser) {
+          showToast('Invalid username or password. Try "meena1" / "password123".', 'error');
+          return;
+        }
+
+        state.currentUser = {
+          fullName: matchedUser.fullName,
+          username: matchedUser.username,
+          role: matchedUser.role
+        };
+        state.activeTab = 'dashboard';
+        state.adminStats.totalLogins = (Number(state.adminStats.totalLogins) || 0) + 1;
+        state.auditLogs.unshift({
+          id: 'log_' + Date.now(),
+          time: formatNowTimestamp(),
+          user: matchedUser.fullName,
+          role: matchedUser.role
+        });
+
+        saveState();
+        showToast(`Welcome back, ${matchedUser.fullName}!`, 'success');
+        render();
+      } catch (err) {
+        console.error('Login error:', err);
+        showToast('An error occurred during login.', 'error');
+      }
+    }
+
+    function handleRoleSelectChange(role) {
+      const accessWrap = document.getElementById('register-access-code-wrap');
+      if (!accessWrap) return;
+      if (role === 'Doctor' || role === 'Admin') {
+        accessWrap.classList.remove('hidden');
+      } else {
+        accessWrap.classList.add('hidden');
+      }
+    }
+
+    function handleRegister(event) {
+      event.preventDefault();
+      try {
+        const fullName = document.getElementById('reg-fullname').value.trim();
+        const username = document.getElementById('reg-username').value.trim();
+        const role = document.getElementById('reg-role').value;
+        const accessCode = (document.getElementById('reg-access-code')?.value || '').trim();
+        const password = document.getElementById('reg-password').value;
+        const confirmPassword = document.getElementById('reg-confirm-password').value;
+        const phone = document.getElementById('reg-phone').value.trim();
+
+        if (!fullName || !username || !role || !password || !confirmPassword || !phone) {
+          showToast('Please fill out all required fields.', 'error');
+          return;
+        }
+
+        if (state.users.some((u) => u.username.toLowerCase() === username.toLowerCase())) {
+          showToast('Username already exists. Choose a unique username.', 'error');
+          return;
+        }
+
+        if (role === 'Doctor' && accessCode !== DOCTOR_ACCESS_CODE) {
+          showToast(`Invalid Doctor Access Code. Use "${DOCTOR_ACCESS_CODE}" for demo.`, 'error');
+          return;
+        }
+
+        if (role === 'Admin' && accessCode !== ADMIN_ACCESS_CODE) {
+          showToast(`Invalid Admin Access Code. Use "${ADMIN_ACCESS_CODE}" for demo.`, 'error');
+          return;
+        }
+
+        if (password.length < 6) {
+          showToast('Password must be at least 6 characters long.', 'error');
+          return;
+        }
+
+        if (password !== confirmPassword) {
+          showToast('Passwords do not match.', 'error');
+          return;
+        }
+
+        if (!/^\d{10}$/.test(phone)) {
+          showToast('Please enter a valid 10-digit mobile number.', 'error');
+          return;
+        }
+
+        state.users.push({ fullName, username, password, role, phone });
+        if (role === 'Patient') {
+          state.adminStats.totalPatients = (Number(state.adminStats.totalPatients) || 0) + 1;
+        } else if (role === 'Doctor') {
+          state.adminStats.doctors = (Number(state.adminStats.doctors) || 0) + 1;
+        }
+
+        state.auditLogs.unshift({
+          id: 'log_' + Date.now(),
+          time: formatNowTimestamp(),
+          user: fullName,
+          role: `${role} (Registered)`
+        });
+
+        state.authScreen = 'login';
+        saveState();
+        showToast('Account created successfully! Please sign in.', 'success');
+        render();
+      } catch (err) {
+        console.error('Registration error:', err);
+        showToast('Error creating account.', 'error');
+      }
+    }
+
+    function generateOtpCode() {
+      return String(Math.floor(100000 + Math.random() * 900000));
+    }
+
+    function maskPhoneNumber(phone) {
+      const digits = String(phone || '9876543210');
+      const last4 = digits.slice(-4);
+      return `+91 ******${last4}`;
+    }
+
+    function handleSendOtp(event) {
+      event.preventDefault();
+      const usernameInput = document.getElementById('fp-username');
+      const username = usernameInput ? usernameInput.value.trim() : state.otpFlow.username;
+
+      if (!username) {
+        showToast('Please enter your username.', 'error');
+        return;
+      }
+
+      const user = state.users.find((u) => u.username.toLowerCase() === username.toLowerCase());
+      if (!user) {
+        showToast('No account found with that username. Try "asha1" or "meena1".', 'error');
+        return;
+      }
+
+      const otpCode = generateOtpCode();
+      state.otpFlow = {
+        step: 'verify',
+        username: user.username,
+        maskedPhone: maskPhoneNumber(user.phone),
+        otpCode,
+        expiresAt: Date.now() + 5 * 60 * 1000, // 5 minutes
+        attempts: 0
+      };
+      saveState();
+      showToast(`Demo SMS sent to ${state.otpFlow.maskedPhone} (valid 5 mins).`, 'info');
+      render();
+    }
+
+    function handleResendOtp() {
+      const username = state.otpFlow.username;
+      const user = state.users.find((u) => u.username.toLowerCase() === username.toLowerCase());
+      if (!user) return;
+      state.otpFlow.otpCode = generateOtpCode();
+      state.otpFlow.expiresAt = Date.now() + 5 * 60 * 1000;
+      state.otpFlow.attempts = 0;
+      saveState();
+      showToast('A fresh 6-digit OTP has been sent (valid 5 minutes).', 'info');
+      render();
+    }
+
+    function handleVerifyOtp(event) {
+      event.preventDefault();
+      const otpInput = document.getElementById('fp-otp-input');
+      const enteredOtp = otpInput ? otpInput.value.trim() : '';
+
+      if (!state.otpFlow.otpCode || Date.now() > state.otpFlow.expiresAt) {
+        showToast('OTP has expired. Click "Resend OTP" for a new code.', 'error');
+        return;
+      }
+
+      if (state.otpFlow.attempts >= 3) {
+        showToast('Maximum 3 wrong attempts reached. OTP cancelled; please resend.', 'error');
+        return;
+      }
+
+      if (enteredOtp !== state.otpFlow.otpCode) {
+        state.otpFlow.attempts += 1;
+        const remaining = 3 - state.otpFlow.attempts;
+        saveState();
+        if (remaining <= 0) {
+          showToast('3 wrong attempts! OTP cancelled. Please click Resend OTP.', 'error');
+        } else {
+          showToast(`Incorrect OTP. ${remaining} attempt(s) remaining.`, 'error');
+        }
+        render();
+        return;
+      }
+
+      state.otpFlow.step = 'reset';
+      saveState();
+      showToast('OTP verified! Please set your new password.', 'success');
+      render();
+    }
+
+    function handleResetPassword(event) {
+      event.preventDefault();
+      const newPass = document.getElementById('fp-new-password').value;
+      const confirmPass = document.getElementById('fp-confirm-password').value;
+
+      if (!newPass || newPass.length < 6) {
+        showToast('New password must be at least 6 characters.', 'error');
+        return;
+      }
+      if (newPass !== confirmPass) {
+        showToast('New passwords do not match.', 'error');
+        return;
+      }
+
+      const idx = state.users.findIndex(
+        (u) => u.username.toLowerCase() === state.otpFlow.username.toLowerCase()
+      );
+      if (idx === -1) {
+        showToast('User record not found.', 'error');
+        return;
+      }
+
+      state.users[idx].password = newPass;
+      state.auditLogs.unshift({
+        id: 'log_' + Date.now(),
+        time: formatNowTimestamp(),
+        user: state.users[idx].fullName,
+        role: `${state.users[idx].role} (Password Reset)`
+      });
+      state.authScreen = 'login';
+      state.otpFlow = getDefaultState().otpFlow;
+      saveState();
+      showToast('Password updated! You can now log in with your new password.', 'success');
+      render();
+    }
+
+    function handleLogout() {
+      state.currentUser = null;
+      state.authScreen = 'login';
+      saveState();
+      showToast('Logged out safely.', 'info');
+      render();
+    }
+
+    // ==================== NAVIGATION & MODULE HANDLERS ====================
+
+    function navigateTo(tab) {
+      state.activeTab = tab;
+      saveState();
+      render();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function toggleMedicineTaken(medId) {
+      const med = state.medications.find((m) => m.id === medId);
+      if (!med) return;
+      med.takenToday = !med.takenToday;
+      saveState();
+      render();
+    }
+
+    function handleSaveProfile(event) {
+      event.preventDefault();
+      state.profile = {
+        fullName: document.getElementById('prof-name').value.trim(),
+        dob: document.getElementById('prof-dob').value,
+        gender: document.getElementById('prof-gender').value,
+        phone: document.getElementById('prof-phone').value.trim(),
+        email: document.getElementById('prof-email').value.trim(),
+        address: document.getElementById('prof-address').value.trim(),
+        bloodGroup: document.getElementById('prof-blood').value,
+        emergencyName: document.getElementById('prof-emg-name').value.trim(),
+        emergencyPhone: document.getElementById('prof-emg-phone').value.trim(),
+        insurancePolicy: document.getElementById('prof-insurance').value.trim(),
+        primaryDoctor: document.getElementById('prof-doctor').value.trim()
+      };
+      if (state.currentUser && state.currentUser.role === 'Patient') {
+        state.currentUser.fullName = state.profile.fullName;
+      }
+      saveState();
+      showToast('Personal Health Profile saved!', 'success');
+      render();
+    }
+
+    function handleAddHistory(event) {
+      event.preventDefault();
+      const date = document.getElementById('mh-date').value;
+      const type = document.getElementById('mh-type').value;
+      const doctor = document.getElementById('mh-doctor').value.trim();
+      const details = document.getElementById('mh-details').value.trim();
+
+      if (!date || !type || !doctor || !details) {
+        showToast('Please complete all medical history fields.', 'error');
+        return;
+      }
+
+      state.medicalHistory.unshift({
+        id: 'mh_' + Date.now(),
+        date,
+        type,
+        doctor,
+        details
+      });
+      saveState();
+      event.target.reset();
+      showToast('Medical history entry added (immutable record).', 'success');
+      render();
+    }
+
+    function handleAddAllergy(event) {
+      event.preventDefault();
+      const allergen = document.getElementById('al-allergen').value.trim();
+      const type = document.getElementById('al-type').value;
+      const severity = document.getElementById('al-severity').value;
+      const reaction = document.getElementById('al-reaction').value.trim();
+
+      if (!allergen || !type || !severity || !reaction) {
+        showToast('Please fill all allergy fields.', 'error');
+        return;
+      }
+
+      const today = new Date().toISOString().slice(0, 10);
+      const isClinicalRole = state.currentUser && (state.currentUser.role === 'Doctor' || state.currentUser.role === 'Admin');
+
+      state.allergies.unshift({
+        id: 'al_' + Date.now(),
+        date: today,
+        allergen,
+        type,
+        severity,
+        reaction,
+        status: isClinicalRole ? 'Doctor Confirmed' : 'Self-reported'
+      });
+
+      if (severity === 'Severe') {
+        state.alerts.unshift({
+          id: 'alt_' + Date.now(),
+          text: `Severe allergy recorded: ${allergen} (${reaction})`,
+          read: false
+        });
+        showToast(`SEVERE allergy warning added for ${allergen}!`, 'warning');
+      } else {
+        showToast(`Allergy "${allergen}" recorded.`, 'success');
+      }
+
+      saveState();
+      event.target.reset();
+      render();
+    }
+
+    function handleAddMedication(event) {
+      event.preventDefault();
+      const name = document.getElementById('med-name').value.trim();
+      const dose = document.getElementById('med-dose').value.trim();
+      const instructions = document.getElementById('med-instructions').value.trim();
+      const startDate = document.getElementById('med-start').value;
+      const endDate = document.getElementById('med-end').value;
+      const status = document.getElementById('med-status').value;
+
+      if (!name || !dose || !instructions || !startDate || !endDate || !status) {
+        showToast('Please complete all medication fields.', 'error');
+        return;
+      }
+
+      // Check allergy conflict against recorded allergies
+      const medLower = name.toLowerCase();
+      const conflictingAllergies = state.allergies.filter((a) => {
+        const allLower = a.allergen.toLowerCase();
+        return medLower.includes(allLower) || allLower.includes(medLower);
+      });
+
+      if (conflictingAllergies.length > 0) {
+        const names = conflictingAllergies.map((c) => `${c.allergen} (${c.severity})`).join(', ');
+        state.alerts.unshift({
+          id: 'alt_' + Date.now(),
+          text: `ALLERGY CONFLICT WARNING: "${name}" conflicts with recorded allergy: ${names}`,
+          read: false
+        });
+        showToast(`Allergy Conflict Warning! "${name}" matches allergy: ${names}`, 'error');
+      } else {
+        showToast(`Medicine "${name}" added to list.`, 'success');
+      }
+
+      state.medications.unshift({
+        id: 'med_' + Date.now(),
+        name,
+        dose,
+        instructions,
+        startDate,
+        endDate,
+        status,
+        takenToday: false
+      });
+
+      saveState();
+      event.target.reset();
+      render();
+    }
+
+    function evaluateVitals(reading) {
+      const bpParts = String(reading.bp || '').split('/');
+      const sys = parseFloat(bpParts[0]);
+      const dia = parseFloat(bpParts[1]);
+      const bpAbnormal =
+        (!isNaN(sys) && (sys < 90 || sys > 140)) ||
+        (!isNaN(dia) && (dia < 60 || dia > 90));
+
+      const hr = parseFloat(reading.hr);
+      const hrAbnormal = !isNaN(hr) && (hr < 60 || hr > 100);
+
+      const temp = parseFloat(reading.temp);
+      const tempAbnormal = !isNaN(temp) && (temp < 36.0 || temp > 37.5);
+
+      const spo2 = parseFloat(reading.spo2);
+      const spo2Abnormal = !isNaN(spo2) && spo2 < 95;
+
+      const bmiNum = parseFloat(reading.bmi);
+      const bmiAbnormal = !isNaN(bmiNum) && (bmiNum < 18.5 || bmiNum >= 25.0);
+
+      return {
+        bpAbnormal,
+        hrAbnormal,
+        tempAbnormal,
+        spo2Abnormal,
+        bmiAbnormal,
+        anyAbnormal: bpAbnormal || hrAbnormal || tempAbnormal || spo2Abnormal || bmiAbnormal
+      };
+    }
+
+    function handleAddReading(event) {
+      event.preventDefault();
+      const date = document.getElementById('hr-date').value;
+      const bp = document.getElementById('hr-bp').value.trim();
+      const hr = parseFloat(document.getElementById('hr-hr').value);
+      const temp = parseFloat(document.getElementById('hr-temp').value);
+      const weight = parseFloat(document.getElementById('hr-weight').value);
+      const heightCm = parseFloat(document.getElementById('hr-height').value);
+      const spo2 = parseFloat(document.getElementById('hr-spo2').value);
+
+      if (!date || !bp || isNaN(hr) || isNaN(temp) || isNaN(weight) || isNaN(heightCm) || heightCm <= 0 || isNaN(spo2)) {
+        showToast('Please enter valid values for all health reading fields.', 'error');
+        return;
+      }
+
+      const heightM = heightCm / 100;
+      const bmi = (weight / (heightM * heightM)).toFixed(1);
+
+      const newReading = {
+        id: 'hr_' + Date.now(),
+        date,
+        bp,
+        hr,
+        temp,
+        weight,
+        height: heightCm,
+        spo2,
+        bmi
+      };
+
+      const flags = evaluateVitals(newReading);
+      if (flags.anyAbnormal) {
+        state.alerts.unshift({
+          id: 'alt_' + Date.now(),
+          text: `Abnormal reading: BP ${bp}, HR ${hr}, Temp ${temp}°C, SpO2 ${spo2}%`,
+          read: false
+        });
+        showToast('Reading saved — abnormal vitals highlighted in red!', 'warning');
+      } else {
+        showToast(`Health reading saved (Auto BMI: ${bmi}).`, 'success');
+      }
+
+      state.healthReadings.unshift(newReading);
+      saveState();
+      event.target.reset();
+      render();
+    }
+
+    function handleBookAppointment(event) {
+      event.preventDefault();
+      const doctor = document.getElementById('apt-doctor').value.trim();
+      const specialty = document.getElementById('apt-specialty').value;
+      const date = document.getElementById('apt-date').value;
+      const time = document.getElementById('apt-time').value;
+      const mode = document.getElementById('apt-mode').value;
+      const notes = document.getElementById('apt-notes').value.trim();
+
+      if (!doctor || !specialty || !date || !time || !mode) {
+        showToast('Please fill out all required appointment fields.', 'error');
+        return;
+      }
+
+      // Double-booking prevention check (same doctor, date, time, active status)
+      const duplicate = state.appointments.find(
+        (a) =>
+          a.status === 'Booked' &&
+          a.date === date &&
+          a.time === time &&
+          a.doctor.toLowerCase() === doctor.toLowerCase()
+      );
+
+      if (duplicate) {
+        showToast(`Double-booking prevented: ${doctor} already has an appointment on ${date} at ${time}.`, 'error');
+        return;
+      }
+
+      const doctorDisplay = doctor.toLowerCase().includes('(') ? doctor : `${doctor} (${specialty})`;
+
+      state.appointments.unshift({
+        id: 'apt_' + Date.now(),
+        date,
+        time,
+        doctor: doctorDisplay,
+        specialty,
+        mode,
+        notes,
+        status: 'Booked'
+      });
+
+      state.alerts.unshift({
+        id: 'alt_' + Date.now(),
+        text: `Appointment reminder: ${doctorDisplay} on ${date} at ${time}`,
+        read: false
+      });
+
+      saveState();
+      event.target.reset();
+      showToast('Appointment booked successfully!', 'success');
+      render();
+    }
+
+    function handleCancelAppointment(aptId) {
+      const apt = state.appointments.find((a) => a.id === aptId);
+      if (!apt) return;
+      apt.status = 'Cancelled';
+      saveState();
+      showToast('Appointment cancelled.', 'info');
+      render();
+    }
+
+    function handleMarkAllAlertsRead() {
+      state.alerts.forEach((a) => {
+        a.read = true;
+      });
+      saveState();
+      showToast('All medical alerts marked as read.', 'success');
+      render();
+    }
+
+    function handleUploadReport(event) {
+      event.preventDefault();
+      const fileInput = document.getElementById('rep-file');
+      const category = document.getElementById('rep-category').value;
+
+      if (!fileInput || !fileInput.files || fileInput.files.length === 0) {
+        showToast('Please choose a report file to upload.', 'error');
+        return;
+      }
+
+      const file = fileInput.files[0];
+      const allowedTypes = ['application/pdf', 'image/jpeg', 'image/png'];
+      const allowedExts = ['.pdf', '.jpg', '.jpeg', '.png'];
+      const lowerName = file.name.toLowerCase();
+      const validExt = allowedExts.some((ext) => lowerName.endsWith(ext));
+
+      if (!allowedTypes.includes(file.type) && !validExt) {
+        showToast('Invalid file type. Only PDF, JPEG, or PNG files are allowed.', 'error');
+        return;
+      }
+
+      const maxBytes = 25 * 1024 * 1024; // 25 MB
+      if (file.size > maxBytes) {
+        showToast('File size exceeds the 25 MB limit.', 'error');
+        return;
+      }
+
+      const sizeFormatted =
+        file.size >= 1024 * 1024
+          ? `${(file.size / (1024 * 1024)).toFixed(1)} MB`
+          : `${Math.max(1, Math.round(file.size / 1024))} KB`;
+
+      const today = new Date().toISOString().slice(0, 10);
+      state.reports.unshift({
+        id: 'rep_' + Date.now(),
+        date: today,
+        fileName: file.name,
+        category,
+        size: sizeFormatted,
+        mimeType: file.type || 'application/octet-stream'
+      });
+
+      state.alerts.unshift({
+        id: 'alt_' + Date.now(),
+        text: `New ${category} report uploaded: ${file.name} (${sizeFormatted})`,
+        read: false
+      });
+
+      saveState();
+      fileInput.value = '';
+      showToast(`Report "${file.name}" validated and saved.`, 'success');
+      render();
+    }
+
+    function handleClearAllData() {
+      const fresh = getDefaultState();
+      fresh.currentUser = state.currentUser;
+      fresh.activeTab = state.activeTab;
+      state = fresh;
+      saveState();
+      showToast('All local data reset to clean initial defaults.', 'info');
+      render();
+    }
+
+    // ==================== PRINTABLE PATIENT SUMMARY REPORT ====================
+
+    function openSummaryModal() {
+      const modal = document.getElementById('summary-modal');
+      const content = document.getElementById('summary-modal-content');
+      const genTime = document.getElementById('summary-generated-time');
+      if (!modal || !content) return;
+
+      genTime.textContent = `Generated on ${formatNowTimestamp()} • Patient: ${state.profile.fullName}`;
+
+      const severeAllergies = state.allergies.filter((a) => a.severity === 'Severe');
+      const activeMeds = state.medications.filter((m) => m.status === 'Active');
+      const upcomingApts = state.appointments.filter((a) => a.status === 'Booked');
+      const latestReading = state.healthReadings[0];
+
+      content.innerHTML = `
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 bg-slate-50 p-4 rounded-xl border border-slate-200">
+          <div>
+            <h3 class="font-bold text-[#065f73] mb-2">Patient Profile</h3>
+            <p><span class="font-semibold">Name:</span> ${escapeHtml(state.profile.fullName)}</p>
+            <p><span class="font-semibold">DOB / Gender:</span> ${escapeHtml(state.profile.dob)} | ${escapeHtml(state.profile.gender)}</p>
+            <p><span class="font-semibold">Blood Group:</span> <span class="font-bold text-rose-700">${escapeHtml(state.profile.bloodGroup)}</span></p>
+            <p><span class="font-semibold">Contact:</span> ${escapeHtml(state.profile.phone)} | ${escapeHtml(state.profile.email)}</p>
+          </div>
+          <div>
+            <h3 class="font-bold text-rose-700 mb-2">Emergency & Care Details</h3>
+            <p><span class="font-semibold">Emergency Contact:</span> ${escapeHtml(state.profile.emergencyName)} (${escapeHtml(state.profile.emergencyPhone)})</p>
+            <p><span class="font-semibold">Primary Doctor:</span> ${escapeHtml(state.profile.primaryDoctor)}</p>
+            <p><span class="font-semibold">Insurance:</span> ${escapeHtml(state.profile.insurancePolicy)}</p>
+            <p><span class="font-semibold">Severe Allergies:</span> ${
+              severeAllergies.length
+                ? `<span class="text-rose-700 font-bold">${severeAllergies.map((s) => escapeHtml(s.allergen)).join(', ')}</span>`
+                : 'None recorded'
+            }</p>
+          </div>
+        </div>
+
+        <div>
+          <h3 class="font-bold text-[#065f73] mb-2">Latest Vitals & BMI</h3>
+          ${
+            latestReading
+              ? `<div class="grid grid-cols-2 sm:grid-cols-6 gap-2 text-center">
+                  <div class="p-2.5 rounded-lg bg-cyan-50 border border-cyan-200"><div class="text-xs text-slate-500">BP</div><div class="font-bold">${escapeHtml(latestReading.bp)}</div></div>
+                  <div class="p-2.5 rounded-lg bg-cyan-50 border border-cyan-200"><div class="text-xs text-slate-500">Heart Rate</div><div class="font-bold">${escapeHtml(latestReading.hr)} bpm</div></div>
+                  <div class="p-2.5 rounded-lg bg-cyan-50 border border-cyan-200"><div class="text-xs text-slate-500">Temp</div><div class="font-bold">${escapeHtml(latestReading.temp)} °C</div></div>
+                  <div class="p-2.5 rounded-lg bg-cyan-50 border border-cyan-200"><div class="text-xs text-slate-500">Weight</div><div class="font-bold">${escapeHtml(latestReading.weight)} kg</div></div>
+                  <div class="p-2.5 rounded-lg bg-cyan-50 border border-cyan-200"><div class="text-xs text-slate-500">SpO2</div><div class="font-bold">${escapeHtml(latestReading.spo2)}%</div></div>
+                  <div class="p-2.5 rounded-lg bg-cyan-50 border border-cyan-200"><div class="text-xs text-slate-500">Auto BMI</div><div class="font-bold">${escapeHtml(latestReading.bmi)}</div></div>
+                </div>`
+              : '<p class="text-slate-500">No vitals recorded.</p>'
+          }
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div>
+            <h3 class="font-bold text-[#065f73] mb-2">Active Prescriptions (${activeMeds.length})</h3>
+            <ul class="list-disc pl-5 space-y-1">
+              ${
+                activeMeds.length
+                  ? activeMeds.map((m) => `<li><strong>${escapeHtml(m.name)}</strong> (${escapeHtml(m.dose)}) — ${escapeHtml(m.instructions)}</li>`).join('')
+                  : '<li class="text-slate-500">No active medications</li>'
+              }
+            </ul>
+          </div>
+          <div>
+            <h3 class="font-bold text-[#065f73] mb-2">Recorded Allergies (${state.allergies.length})</h3>
+            <ul class="list-disc pl-5 space-y-1">
+              ${
+                state.allergies.length
+                  ? state.allergies.map((a) => `<li><strong>${escapeHtml(a.allergen)}</strong> [${escapeHtml(a.type)}] — <span class="${a.severity === 'Severe' ? 'text-rose-700 font-bold' : ''}">${escapeHtml(a.severity)}</span> (${escapeHtml(a.status)})</li>`).join('')
+                  : '<li class="text-slate-500">No allergies recorded</li>'
+              }
+            </ul>
+          </div>
+        </div>
+
+        <div>
+          <h3 class="font-bold text-[#065f73] mb-2">Upcoming Appointments (${upcomingApts.length})</h3>
+          <p>${
+            upcomingApts.length
+              ? upcomingApts.map((a) => `${escapeHtml(a.date)} at ${escapeHtml(a.time)} with ${escapeHtml(a.doctor)} (${escapeHtml(a.mode)})`).join(' • ')
+              : 'No upcoming appointments.'
+          }</p>
+        </div>
+
+        <div>
+          <h3 class="font-bold text-[#065f73] mb-2">Medical History Highlights</h3>
+          <table class="w-full border-collapse data-table">
+            <thead class="table-header-teal">
+              <tr><th>Date</th><th>Type</th><th>Doctor</th><th>Details</th></tr>
+            </thead>
+            <tbody>
+              ${state.medicalHistory.map((h) => `<tr><td>${escapeHtml(h.date)}</td><td>${escapeHtml(h.type)}</td><td>${escapeHtml(h.doctor)}</td><td>${escapeHtml(h.details)}</td></tr>`).join('')}
+            </tbody>
+          </table>
+        </div>
+      `;
+
+      modal.classList.remove('hidden');
+    }
+
+    function closeSummaryModal() {
+      const modal = document.getElementById('summary-modal');
+      if (modal) modal.classList.add('hidden');
+    }
+
+    // ==================== RENDERERS FOR AUTH SCREENS ====================
+
+    function renderBrandHeading(subtitle = 'Login to your account') {
+      return `
+        <div class="text-center mb-6">
+          <h1 class="text-2xl sm:text-3xl font-extrabold text-[#0f2933] leading-tight tracking-tight">
+            PATIENT CASE<br/>MANAGEMENT
+          </h1>
+          <p class="text-lg sm:text-xl font-bold text-[#007d96] mt-2">
+            Digital Health Record System
+          </p>
+          <p class="text-sm sm:text-base text-[#1f3d47] mt-2 font-medium">
+            ${subtitle}
+          </p>
+        </div>
+      `;
+    }
+
+    function renderLoginView() {
+      return `
+        <div class="min-h-screen flex items-center justify-center p-4 bg-[#eef5f8]">
+          <div class="app-card w-full max-w-md p-6 sm:p-8">
+            ${renderBrandHeading('Login to your account')}
+            <form onsubmit="handleLogin(event)" class="space-y-4">
+              <div>
+                <input
+                  id="login-username"
+                  type="text"
+                  placeholder="Username"
+                  value="meena1"
+                  class="form-input"
+                  required
+                />
+              </div>
+              <div class="relative">
+                <input
+                  id="login-password"
+                  type="password"
+                  placeholder="Password"
+                  value="password123"
+                  class="form-input pr-11"
+                  required
+                />
+                <button
+                  type="button"
+                  onclick="togglePasswordVisibility('login-password', this)"
+                  aria-label="Show or hide password"
+                  class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-600 hover:text-[#0097b2] p-1"
+                >
+                  ${EYE_OPEN_SVG}
+                </button>
+              </div>
+              <div class="flex justify-end">
+                <button
+                  type="button"
+                  onclick="setAuthScreen('forgot')"
+                  class="text-sm font-medium text-blue-600 hover:underline"
+                >
+                  Forgot password?
+                </button>
+              </div>
+              <div class="pt-1 flex justify-center">
+                <button type="submit" class="btn-teal px-8 py-2.5 text-base shadow-sm">
+                  Login
+                </button>
+              </div>
+            </form>
+
+            <div class="mt-6 text-center text-sm text-slate-700">
+              New user?
+              <button
+                type="button"
+                onclick="setAuthScreen('register')"
+                class="text-blue-600 font-semibold hover:underline ml-1"
+              >
+                Create new account
+              </button>
+            </div>
+
+            <div class="mt-5 pt-4 border-t border-slate-100 text-[11px] text-slate-500 text-center space-y-1">
+              <div>Demo accounts: <span class="font-semibold text-slate-700">meena1</span> (Patient), <span class="font-semibold text-slate-700">ravi_doc</span> (Doctor), <span class="font-semibold text-slate-700">admin</span> (Admin)</div>
+              <div>Password: <span class="font-semibold text-slate-700">password123</span> • Access Codes: Doc <span class="font-mono">DOC2026</span> / Admin <span class="font-mono">ADM2026</span></div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderRegisterView() {
+      return `
+        <div class="min-h-screen flex items-center justify-center p-4 bg-[#eef5f8]">
+          <div class="app-card w-full max-w-md p-6 sm:p-8">
+            ${renderBrandHeading('Create new account')}
+            <form onsubmit="handleRegister(event)" class="space-y-3.5">
+              <div>
+                <input
+                  id="reg-fullname"
+                  type="text"
+                  placeholder="Full Name (e.g. Asha)"
+                  class="form-input"
+                  required
+                />
+              </div>
+              <div>
+                <input
+                  id="reg-username"
+                  type="text"
+                  placeholder="Unique Username (e.g. asha2)"
+                  class="form-input"
+                  required
+                />
+              </div>
+              <div>
+                <select
+                  id="reg-role"
+                  onchange="handleRoleSelectChange(this.value)"
+                  class="form-input bg-slate-100 font-medium"
+                >
+                  <option value="Patient" selected>Patient</option>
+                  <option value="Doctor">Doctor</option>
+                  <option value="Admin">Admin</option>
+                </select>
+              </div>
+              <div id="register-access-code-wrap" class="hidden">
+                <input
+                  id="reg-access-code"
+                  type="text"
+                  placeholder="Access Code (DOC2026 for Doctor / ADM2026 for Admin)"
+                  class="form-input border-amber-400 bg-amber-50/40"
+                />
+              </div>
+              <div class="relative">
+                <input
+                  id="reg-password"
+                  type="password"
+                  placeholder="Password (min 6 characters)"
+                  class="form-input pr-11"
+                  required
+                />
+                <button
+                  type="button"
+                  onclick="togglePasswordVisibility('reg-password', this)"
+                  aria-label="Toggle password visibility"
+                  class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-600 hover:text-[#0097b2] p-1"
+                >
+                  ${EYE_OPEN_SVG}
+                </button>
+              </div>
+              <div class="relative">
+                <input
+                  id="reg-confirm-password"
+                  type="password"
+                  placeholder="Confirm Password"
+                  class="form-input pr-11"
+                  required
+                />
+                <button
+                  type="button"
+                  onclick="togglePasswordVisibility('reg-confirm-password', this)"
+                  aria-label="Toggle confirm password visibility"
+                  class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-600 hover:text-[#0097b2] p-1"
+                >
+                  ${EYE_OPEN_SVG}
+                </button>
+              </div>
+              <div>
+                <input
+                  id="reg-phone"
+                  type="tel"
+                  maxlength="10"
+                  placeholder="10-digit Mobile Number (e.g. 9876543210)"
+                  class="form-input border-2 border-[#0f2933]"
+                  required
+                />
+              </div>
+              <div class="pt-2 flex justify-center">
+                <button type="submit" class="btn-teal px-6 py-2.5 text-base shadow-sm">
+                  Create Account
+                </button>
+              </div>
+            </form>
+
+            <div class="mt-5 text-center text-sm text-slate-700">
+              Already have an account?
+              <button
+                type="button"
+                onclick="setAuthScreen('login')"
+                class="text-blue-600 font-semibold hover:underline ml-1"
+              >
+                Login
+              </button>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderForgotPasswordView() {
+      const { step, username, maskedPhone, otpCode, attempts } = state.otpFlow;
+      const showDemoSms = (step === 'verify' || step === 'reset') && otpCode;
+
+      return `
+        <div class="min-h-screen flex flex-col items-center justify-center p-4 bg-[#eef5f8]">
+          ${
+            showDemoSms
+              ? `
+                <div class="mb-4 w-full max-w-sm bg-white border-2 border-[#007d96] rounded-xl p-4 shadow-lg text-left">
+                  <div class="font-bold text-[#0f2933] text-sm">New SMS (demo)</div>
+                  <p class="text-sm text-[#1e3a44] mt-0.5 leading-snug">
+                    Your Patient Case Management OTP is <span class="font-extrabold text-base tracking-wider">${escapeHtml(otpCode)}</span>. Valid for 5 minutes. Do not share it.
+                  </p>
+                  <p class="text-xs text-slate-500 mt-1.5 leading-snug">
+                    Real SMS needs a backend SMS service; in this prototype the OTP is shown here.
+                  </p>
+                </div>
+              `
+              : ''
+          }
+
+          <div class="app-card w-full max-w-md p-6 sm:p-8">
+            ${renderBrandHeading('Forgot password')}
+
+            ${
+              step === 'request'
+                ? `
+                  <form onsubmit="handleSendOtp(event)" class="space-y-4">
+                    <div>
+                      <input
+                        id="fp-username"
+                        type="text"
+                        placeholder="Enter username (e.g. asha1)"
+                        value="${escapeHtml(username)}"
+                        class="form-input"
+                        required
+                      />
+                    </div>
+                    <div class="pt-1 flex justify-center">
+                      <button type="submit" class="btn-teal px-6 py-2.5 text-sm sm:text-base">
+                        Send OTP
+                      </button>
+                    </div>
+                  </form>
+                `
+                : ''
+            }
+
+            ${
+              step === 'verify'
+                ? `
+                  <form onsubmit="handleVerifyOtp(event)" class="space-y-4">
+                    <div>
+                      <input
+                        type="text"
+                        value="${escapeHtml(username)}"
+                        readonly
+                        class="form-input bg-slate-50 text-slate-700"
+                      />
+                    </div>
+                    <p class="text-center text-sm sm:text-base text-[#132f38] font-medium">
+                      OTP sent to ${escapeHtml(maskedPhone)}. Valid for 5 minutes.
+                    </p>
+                    <div>
+                      <input
+                        id="fp-otp-input"
+                        type="text"
+                        maxlength="6"
+                        placeholder="Enter 6-digit OTP"
+                        class="form-input border-2 border-[#0f2933] text-base tracking-widest"
+                        required
+                      />
+                    </div>
+                    ${
+                      attempts > 0
+                        ? `<p class="text-center text-xs font-semibold text-rose-600">Wrong attempts: ${attempts} / 3</p>`
+                        : ''
+                    }
+                    <div class="pt-1 flex flex-wrap items-center justify-center gap-3">
+                      <button type="submit" class="btn-teal px-5 py-2.5 text-sm">
+                        Verify OTP
+                      </button>
+                      <button
+                        type="button"
+                        onclick="handleResendOtp()"
+                        class="btn-teal px-5 py-2.5 text-sm"
+                      >
+                        Resend OTP
+                      </button>
+                    </div>
+                  </form>
+                `
+                : ''
+            }
+
+            ${
+              step === 'reset'
+                ? `
+                  <form onsubmit="handleResetPassword(event)" class="space-y-4">
+                    <div>
+                      <input
+                        type="text"
+                        value="${escapeHtml(username)}"
+                        readonly
+                        class="form-input bg-slate-50 text-slate-700"
+                      />
+                    </div>
+                    <p class="text-center text-sm sm:text-base text-[#132f38] font-medium">
+                      OTP verified. Set a new password.
+                    </p>
+                    <div class="relative">
+                      <input
+                        id="fp-new-password"
+                        type="password"
+                        placeholder="New Password (min 6 characters)"
+                        class="form-input pr-11"
+                        required
+                      />
+                      <button
+                        type="button"
+                        onclick="togglePasswordVisibility('fp-new-password', this)"
+                        aria-label="Toggle new password visibility"
+                        class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-600 hover:text-[#0097b2] p-1"
+                      >
+                        ${EYE_OPEN_SVG}
+                      </button>
+                    </div>
+                    <div class="relative">
+                      <input
+                        id="fp-confirm-password"
+                        type="password"
+                        placeholder="Confirm New Password"
+                        class="form-input border-2 border-[#0f2933] pr-11"
+                        required
+                      />
+                      <button
+                        type="button"
+                        onclick="togglePasswordVisibility('fp-confirm-password', this)"
+                        aria-label="Toggle confirm new password visibility"
+                        class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-600 hover:text-[#0097b2] p-1"
+                      >
+                        ${EYE_OPEN_SVG}
+                      </button>
+                    </div>
+                    <div class="pt-1 flex justify-center">
+                      <button type="submit" class="btn-teal px-6 py-2.5 text-sm sm:text-base">
+                        Reset Password
+                      </button>
+                    </div>
+                  </form>
+                `
+                : ''
+            }
+
+            <div class="mt-6 text-center">
+              <button
+                type="button"
+                onclick="setAuthScreen('login')"
+                class="text-sm font-medium text-blue-600 hover:underline"
+              >
+                Back to login
+              </button>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    // ==================== HEADER, FOOTER & MODULE VIEWS ====================
+
+    function renderHeader() {
+      const user = state.currentUser || { fullName: 'Meena Krishnan', role: 'Patient' };
+      const greeting = `${getGreeting()}, ${escapeHtml(user.fullName)} | ${escapeHtml(user.role.toUpperCase())}`;
+
+      const navItems = [
+        { id: 'home', label: 'Home' },
+        { id: 'dashboard', label: 'Dashboard' },
+        { id: 'profile', label: 'Profile' },
+        { id: 'history', label: 'Medical History' },
+        { id: 'allergies', label: 'Allergies' },
+        { id: 'medications', label: 'Medications' },
+        { id: 'records', label: 'Health Records' },
+        { id: 'consultations', label: 'Consultations' },
+        { id: 'appointments', label: 'Appointments' },
+        { id: 'reports', label: 'Reports' },
+        { id: 'alerts', label: 'Alerts' },
+        { id: 'emergency', label: 'Emergency' },
+        { id: 'admin', label: 'Admin Panel' }
+      ];
+
+      const unreadCount = state.alerts.filter((a) => !a.read).length;
+
+      return `
+        <header class="bg-[#065f73] text-white shadow-md no-print">
+          <div class="max-w-6xl mx-auto px-4 py-5 text-center">
+            <h1 class="text-2xl sm:text-3xl font-extrabold tracking-wide uppercase">
+              PATIENT CASE MANAGEMENT SYSTEM
+            </h1>
+            <p class="text-sm sm:text-base text-cyan-100 mt-1 font-medium">
+              ${greeting}
+            </p>
+            <nav class="mt-4 flex flex-wrap items-center justify-center gap-2">
+              ${navItems
+                .map((item) => {
+                  const isActive = state.activeTab === item.id;
+                  const badge =
+                    item.id === 'alerts' && unreadCount > 0
+                      ? `<span class="ml-1 px-1.5 py-0.2 text-xs rounded-full ${
+                          isActive ? 'bg-[#065f73] text-white' : 'bg-rose-500 text-white'
+                        }">${unreadCount}</span>`
+                      : '';
+                  return `<button type="button" onclick="navigateTo('${item.id}')" class="nav-pill ${
+                    isActive ? 'active' : ''
+                  }">${item.label}${badge}</button>`;
+                })
+                .join('')}
+              <button type="button" onclick="handleLogout()" class="nav-pill bg-[#00869e] hover:bg-rose-600">
+                Logout
+              </button>
+            </nav>
+          </div>
+        </header>
+      `;
+    }
+
+    function renderFooter() {
+      return `
+        <footer class="mt-auto pt-8 pb-6 px-4 text-center no-print">
+          <div class="mb-4">
+            <button
+              type="button"
+              onclick="openSummaryModal()"
+              class="btn-teal px-5 py-2.5 text-sm shadow-sm"
+            >
+              Patient Summary Report
+            </button>
+          </div>
+          <p class="text-xs sm:text-sm text-slate-500 font-medium">
+            Patient Case Management System | 26CS101 Software Development Practices
+          </p>
+        </footer>
+      `;
+    }
+
+    function renderHomeView() {
+      const user = state.currentUser || { fullName: 'Meena Krishnan', role: 'Patient' };
+      return `
+        <div class="space-y-6">
+          <div class="app-card p-6 sm:p-8 border-l-8 border-l-[#0097b2]">
+            <span class="inline-block px-3 py-1 rounded-full text-xs font-bold bg-cyan-100 text-[#065f73] mb-2">
+              26CS101 Software Development Practices • SKCET
+            </span>
+            <h2 class="text-2xl sm:text-3xl font-extrabold text-[#065f73]">
+              Welcome to Patient Case Management System
+            </h2>
+            <p class="text-slate-600 mt-2 leading-relaxed max-w-3xl">
+              A centralized Digital Health Record System organizing patient profiles, medical history, severe allergy safety alerts, active medications with conflict checks, health readings with automatic BMI, appointments, reports, and emergency medical info.
+            </p>
+            <div class="mt-5 flex flex-wrap gap-3">
+              <button onclick="navigateTo('dashboard')" class="btn-teal px-5 py-2.5 text-sm">Open Dashboard</button>
+              <button onclick="navigateTo('emergency')" class="px-5 py-2.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white font-semibold text-sm">Emergency Info</button>
+              <button onclick="openSummaryModal()" class="px-5 py-2.5 rounded-lg border border-[#0097b2] text-[#065f73] hover:bg-cyan-50 font-semibold text-sm">Printable Summary</button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div class="app-card p-5">
+              <h3 class="font-bold text-[#065f73] text-lg mb-1">Role-Based Access</h3>
+              <p class="text-sm text-slate-600">Signed in as <strong>${escapeHtml(user.fullName)}</strong> (${escapeHtml(user.role)}). Separate workflows for Patients, Doctors, and Admins.</p>
+            </div>
+            <div class="app-card p-5">
+              <h3 class="font-bold text-[#065f73] text-lg mb-1">Clinical Safety Checks</h3>
+              <p class="text-sm text-slate-600">Automatic BMI calculation, red abnormal vital highlighting, severe allergy banners, and medication conflict alerts.</p>
+            </div>
+            <div class="app-card p-5">
+              <h3 class="font-bold text-[#065f73] text-lg mb-1">Scrum & Local Persistence</h3>
+              <p class="text-sm text-slate-600">Developed by Pooja Sri V (26AD291), Priyadharshini K (26AD301), and Rahini M (26AD305) with localStorage persistence.</p>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderDashboardView() {
+      const upcomingCount = state.appointments.filter((a) => a.status === 'Booked').length;
+      const activeMeds = state.medications.filter((m) => m.status === 'Active');
+      const unreadAlertsCount = state.alerts.filter((a) => !a.read).length;
+      const latest = state.healthReadings[0];
+
+      const latestVitalsText = latest
+        ? `BP ${escapeHtml(latest.bp)} | HR ${escapeHtml(latest.hr)} | SpO2 ${escapeHtml(latest.spo2)}`
+        : 'No readings yet';
+
+      return `
+        <div class="space-y-6">
+          <h2 class="text-2xl sm:text-[28px] font-bold text-[#007d96]">
+            Patient Dashboard
+          </h2>
+
+          <!-- 4 Summary Cards -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+            <div onclick="navigateTo('appointments')" class="app-card p-5 cursor-pointer hover:border-[#0097b2] transition">
+              <div class="text-base font-bold text-[#0f2933] leading-snug">
+                Upcoming<br/>Appointments
+              </div>
+              <div class="text-3xl font-extrabold text-[#0f2933] mt-3">
+                ${upcomingCount}
+              </div>
+            </div>
+
+            <div onclick="navigateTo('medications')" class="app-card p-5 cursor-pointer hover:border-[#0097b2] transition">
+              <div class="text-base font-bold text-[#0f2933]">
+                Active Prescriptions
+              </div>
+              <div class="text-3xl font-extrabold text-[#0f2933] mt-3">
+                ${activeMeds.length}
+              </div>
+            </div>
+
+            <div onclick="navigateTo('alerts')" class="app-card p-5 cursor-pointer hover:border-[#0097b2] transition">
+              <div class="text-base font-bold text-[#0f2933]">
+                Unread Alerts
+              </div>
+              <div class="text-3xl font-extrabold text-[#0f2933] mt-3">
+                ${unreadAlertsCount}
+              </div>
+            </div>
+
+            <div onclick="navigateTo('records')" class="app-card p-5 cursor-pointer hover:border-[#0097b2] transition">
+              <div class="text-base font-bold text-[#0f2933]">
+                Latest Vitals
+              </div>
+              <div class="text-base sm:text-lg font-medium text-[#1e3a44] mt-3 leading-snug">
+                ${latestVitalsText}
+              </div>
+            </div>
+          </div>
+
+          <!-- Today's Medicines Checklist -->
+          <div class="app-card p-6">
+            <h3 class="text-lg font-bold text-[#0f2933] mb-3">
+              Today's Medicines
+            </h3>
+            ${
+              activeMeds.length
+                ? `<ul class="space-y-2.5 pl-4 list-disc text-[#1e3a44] text-sm sm:text-base">
+                    ${activeMeds
+                      .map(
+                        (med) => `
+                          <li class="flex items-center gap-2.5">
+                            <input
+                              type="checkbox"
+                              ${med.takenToday ? 'checked' : ''}
+                              onchange="toggleMedicineTaken('${med.id}')"
+                              class="w-4 h-4 rounded border-slate-400 text-[#0097b2] focus:ring-[#0097b2] cursor-pointer"
+                            />
+                            <span class="${med.takenToday ? 'line-through text-slate-400' : ''}">
+                              ${escapeHtml(med.name)} - ${escapeHtml(med.dose)} (${escapeHtml(med.instructions)})
+                            </span>
+                          </li>
+                        `
+                      )
+                      .join('')}
+                  </ul>`
+                : `<p class="text-sm text-slate-500">No active medicines scheduled for today.</p>`
+            }
+          </div>
+
+          <!-- Quick Actions -->
+          <div class="app-card p-6">
+            <h3 class="text-lg font-bold text-[#0f2933] mb-4">
+              Quick Actions
+            </h3>
+            <div class="flex flex-wrap items-center gap-3">
+              <button
+                type="button"
+                onclick="navigateTo('appointments')"
+                class="btn-teal px-5 py-2.5 text-sm shadow-sm"
+              >
+                Book Appointment
+              </button>
+              <button
+                type="button"
+                onclick="navigateTo('reports')"
+                class="btn-teal px-5 py-2.5 text-sm shadow-sm"
+              >
+                Upload Report
+              </button>
+              <button
+                type="button"
+                onclick="navigateTo('emergency')"
+                class="bg-[#c82333] hover:bg-[#a71d2a] text-white font-bold uppercase tracking-wide px-5 py-2.5 rounded-lg text-sm shadow-sm transition"
+              >
+                EMERGENCY
+              </button>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderProfileView() {
+      const p = state.profile;
+      return `
+        <div class="space-y-6">
+          <h2 class="text-2xl sm:text-[28px] font-bold text-[#007d96]">
+            Personal Health Profile
+          </h2>
+          <div class="app-card p-6">
+            <form onsubmit="handleSaveProfile(event)" class="space-y-4 max-w-3xl">
+              <div>
+                <label class="block text-xs font-semibold text-slate-500 mb-1">Full Name</label>
+                <input id="prof-name" type="text" value="${escapeHtml(p.fullName)}" class="form-input" required />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-500 mb-1">Date of Birth</label>
+                <input id="prof-dob" type="date" value="${escapeHtml(p.dob)}" class="form-input" required />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-500 mb-1">Gender</label>
+                <select id="prof-gender" class="form-input bg-slate-100">
+                  <option value="Female" ${p.gender === 'Female' ? 'selected' : ''}>Female</option>
+                  <option value="Male" ${p.gender === 'Male' ? 'selected' : ''}>Male</option>
+                  <option value="Other" ${p.gender === 'Other' ? 'selected' : ''}>Other</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-500 mb-1">Phone Number</label>
+                <input id="prof-phone" type="tel" value="${escapeHtml(p.phone)}" class="form-input" required />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-500 mb-1">Email Address</label>
+                <input id="prof-email" type="email" value="${escapeHtml(p.email)}" class="form-input" required />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-500 mb-1">Address</label>
+                <input id="prof-address" type="text" value="${escapeHtml(p.address)}" class="form-input" required />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-500 mb-1">Blood Group</label>
+                <select id="prof-blood" class="form-input bg-slate-100">
+                  ${['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-']
+                    .map((bg) => `<option value="${bg}" ${p.bloodGroup === bg ? 'selected' : ''}>${bg}</option>`)
+                    .join('')}
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-500 mb-1">Emergency Contact Name</label>
+                <input id="prof-emg-name" type="text" value="${escapeHtml(p.emergencyName)}" class="form-input" required />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-500 mb-1">Emergency Contact Phone</label>
+                <input id="prof-emg-phone" type="tel" value="${escapeHtml(p.emergencyPhone)}" class="form-input" required />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-500 mb-1">Insurance Policy</label>
+                <input id="prof-insurance" type="text" value="${escapeHtml(p.insurancePolicy)}" class="form-input" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-500 mb-1">Primary Doctor</label>
+                <input id="prof-doctor" type="text" value="${escapeHtml(p.primaryDoctor)}" class="form-input" />
+              </div>
+              <div class="pt-2">
+                <button type="submit" class="btn-teal px-5 py-2.5 text-sm">
+                  Save Profile
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderMedicalHistoryView() {
+      const search = state.filters.historySearch.toLowerCase();
+      const typeFilter = state.filters.historyType;
+
+      const filtered = state.medicalHistory.filter((item) => {
+        const matchesType = typeFilter === 'All Types' || item.type === typeFilter;
+        const matchesSearch =
+          !search ||
+          item.doctor.toLowerCase().includes(search) ||
+          item.details.toLowerCase().includes(search) ||
+          item.type.toLowerCase().includes(search) ||
+          item.date.includes(search);
+        return matchesType && matchesSearch;
+      });
+
+      return `
+        <div class="space-y-6">
+          <h2 class="text-2xl sm:text-[28px] font-bold text-[#007d96]">
+            Complete Medical History
+          </h2>
+
+          <div class="app-card p-6">
+            <h3 class="text-lg font-bold text-[#0f2933] mb-4">Add History Entry</h3>
+            <form onsubmit="handleAddHistory(event)" class="space-y-3.5 max-w-2xl">
+              <div>
+                <input id="mh-date" type="date" class="form-input" required />
+              </div>
+              <div>
+                <select id="mh-type" class="form-input bg-slate-100">
+                  <option value="Illness">Illness</option>
+                  <option value="Operation">Operation</option>
+                  <option value="Chronic Disease">Chronic Disease</option>
+                  <option value="Vaccination">Vaccination</option>
+                  <option value="Admission">Admission</option>
+                </select>
+              </div>
+              <div>
+                <input id="mh-doctor" type="text" placeholder="Doctor Name" class="form-input" required />
+              </div>
+              <div>
+                <textarea id="mh-details" rows="3" placeholder="Details" class="form-input" required></textarea>
+              </div>
+              <div>
+                <button type="submit" class="btn-teal px-5 py-2.5 text-sm">
+                  Save Entry
+                </button>
+              </div>
+            </form>
+          </div>
+
+          <div class="app-card p-6">
+            <h3 class="text-lg font-bold text-[#0f2933] mb-4">Records</h3>
+            <div class="flex flex-wrap items-center gap-3 mb-4">
+              <input
+                type="text"
+                placeholder="Search records"
+                value="${escapeHtml(state.filters.historySearch)}"
+                oninput="state.filters.historySearch = this.value; saveState(); render();"
+                class="form-input max-w-xs"
+              />
+              <select
+                onchange="state.filters.historyType = this.value; saveState(); render();"
+                class="form-input w-auto bg-slate-100"
+              >
+                ${['All Types', 'Illness', 'Operation', 'Chronic Disease', 'Vaccination', 'Admission']
+                  .map((t) => `<option value="${t}" ${typeFilter === t ? 'selected' : ''}>${t}</option>`)
+                  .join('')}
+              </select>
+            </div>
+
+            <div class="overflow-x-auto">
+              <table class="w-full border-collapse data-table">
+                <thead class="table-header-teal">
+                  <tr>
+                    <th>Date</th>
+                    <th>Type</th>
+                    <th>Doctor</th>
+                    <th>Details</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  ${
+                    filtered.length
+                      ? filtered
+                          .map(
+                            (row) => `
+                              <tr>
+                                <td class="whitespace-nowrap">${escapeHtml(row.date)}</td>
+                                <td>${escapeHtml(row.type)}</td>
+                                <td>${escapeHtml(row.doctor)}</td>
+                                <td>${escapeHtml(row.details)}</td>
+                              </tr>
+                            `
+                          )
+                          .join('')
+                      : `<tr><td colspan="4" class="text-center text-slate-500 py-4">No matching medical history records.</td></tr>`
+                  }
+                </tbody>
+              </table>
+            </div>
+            <p class="text-xs text-slate-500 mt-2.5">
+              Saved records cannot be edited or deleted.
+            </p>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderAllergiesView() {
+      const severeList = state.allergies.filter((a) => a.severity === 'Severe');
+
+      return `
+        <div class="space-y-6">
+          <h2 class="text-2xl sm:text-[28px] font-bold text-[#007d96]">
+            Allergy Management
+          </h2>
+
+          ${
+            severeList.length
+              ? `
+                <div class="bg-rose-50 border-l-4 border-rose-600 rounded-xl p-4 text-rose-900 shadow-sm">
+                  <span class="font-extrabold uppercase text-xs tracking-wider bg-rose-600 text-white px-2 py-0.5 rounded mr-2">
+                    Severe Allergy Alert
+                  </span>
+                  <span class="font-semibold text-sm">
+                    ${severeList.map((s) => `${escapeHtml(s.allergen)} (${escapeHtml(s.reaction)})`).join(' • ')}
+                  </span>
+                </div>
+              `
+              : ''
+          }
+
+          <div class="app-card p-6">
+            <h3 class="text-lg font-bold text-[#0f2933] mb-4">Add Allergy</h3>
+            <form onsubmit="handleAddAllergy(event)" class="space-y-3.5 max-w-2xl">
+              <div>
+                <input id="al-allergen" type="text" placeholder="Allergen (e.g. Penicillin)" class="form-input" required />
+              </div>
+              <div>
+                <select id="al-type" class="form-input bg-slate-100">
+                  <option value="Drug">Drug</option>
+                  <option value="Food">Food</option>
+                  <option value="Environmental">Environmental</option>
+                </select>
+              </div>
+              <div>
+                <select id="al-severity" class="form-input bg-slate-100">
+                  <option value="Mild">Mild</option>
+                  <option value="Moderate">Moderate</option>
+                  <option value="Severe">Severe</option>
+                </select>
+              </div>
+              <div>
+                <textarea id="al-reaction" rows="3" placeholder="Reaction and triggers" class="form-input" required></textarea>
+              </div>
+              <div>
+                <button type="submit" class="btn-teal px-5 py-2.5 text-sm">
+                  Save Allergy
+                </button>
+              </div>
+            </form>
+          </div>
+
+          <div class="app-card p-6">
+            <h3 class="text-lg font-bold text-[#0f2933] mb-4">Recorded Allergies</h3>
+            <div class="overflow-x-auto">
+              <table class="w-full border-collapse data-table">
+                <thead class="table-header-teal">
+                  <tr>
+                    <th>Date</th>
+                    <th>Allergen</th>
+                    <th>Type</th>
+                    <th>Severity</th>
+                    <th>Reaction</th>
+                    <th>Status</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  ${state.allergies
+                    .map((a) => {
+                      const isSevere = a.severity === 'Severe';
+                      const isConfirmed = a.status === 'Doctor Confirmed';
+                      return `
+                        <tr>
+                          <td class="whitespace-nowrap">${escapeHtml(a.date)}</td>
+                          <td>${escapeHtml(a.allergen)}</td>
+                          <td>${escapeHtml(a.type)}</td>
+                          <td class="${isSevere ? 'text-rose-600 font-bold' : ''}">${escapeHtml(a.severity)}</td>
+                          <td>${escapeHtml(a.reaction)}</td>
+                          <td class="${isConfirmed ? 'text-emerald-700 font-semibold' : 'text-slate-700'}">${escapeHtml(a.status)}</td>
+                        </tr>
+                      `;
+                    })
+                    .join('')}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderMedicationsView() {
+      const severeAllergens = state.allergies
+        .filter((a) => a.severity === 'Severe' || a.type === 'Drug')
+        .map((a) => a.allergen.toLowerCase());
+
+      return `
+        <div class="space-y-6">
+          <h2 class="text-2xl sm:text-[28px] font-bold text-[#007d96]">
+            Medication History
+          </h2>
+
+          <div class="app-card p-6">
+            <h3 class="text-lg font-bold text-[#0f2933] mb-4">Add Medicine</h3>
+            <form onsubmit="handleAddMedication(event)" class="space-y-3.5 max-w-2xl">
+              <div>
+                <input id="med-name" type="text" placeholder="Medicine Name" class="form-input" required />
+              </div>
+              <div>
+                <input id="med-dose" type="text" placeholder="Dose (e.g. 500 mg)" class="form-input" required />
+              </div>
+              <div>
+                <input id="med-instructions" type="text" placeholder="Instructions" class="form-input" required />
+              </div>
+              <div>
+                <input id="med-start" type="date" class="form-input" required />
+              </div>
+              <div>
+                <input id="med-end" type="date" class="form-input" required />
+              </div>
+              <div>
+                <select id="med-status" class="form-input bg-slate-100">
+                  <option value="Active">Active</option>
+                  <option value="Completed">Completed</option>
+                  <option value="Stopped">Stopped</option>
+                </select>
+              </div>
+              <div>
+                <button type="submit" class="btn-teal px-5 py-2.5 text-sm">
+                  Save Medicine
+                </button>
+              </div>
+            </form>
+          </div>
+
+          <div class="app-card p-6">
+            <h3 class="text-lg font-bold text-[#0f2933] mb-4">Medicine List</h3>
+            <div class="overflow-x-auto">
+              <table class="w-full border-collapse data-table">
+                <thead class="table-header-teal">
+                  <tr>
+                    <th>Medicine</th>
+                    <th>Dose</th>
+                    <th>Instructions</th>
+                    <th>Start</th>
+                    <th>End</th>
+                    <th>Status</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  ${state.medications
+                    .map((m) => {
+                      const medLower = m.name.toLowerCase();
+                      const conflict = severeAllergens.some(
+                        (all) => medLower.includes(all) || all.includes(medLower)
+                      );
+                      return `
+                        <tr class="${conflict ? 'bg-rose-50' : ''}">
+                          <td>
+                            ${escapeHtml(m.name)}
+                            ${
+                              conflict
+                                ? `<span class="ml-2 inline-block px-2 py-0.5 text-xs font-bold bg-rose-600 text-white rounded">Allergy Conflict</span>`
+                                : ''
+                            }
+                          </td>
+                          <td>${escapeHtml(m.dose)}</td>
+                          <td>${escapeHtml(m.instructions)}</td>
+                          <td class="whitespace-nowrap">${escapeHtml(m.startDate)}</td>
+                          <td class="whitespace-nowrap">${escapeHtml(m.endDate)}</td>
+                          <td>${escapeHtml(m.status)}</td>
+                        </tr>
+                      `;
+                    })
+                    .join('')}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderHealthRecordsView() {
+      return `
+        <div class="space-y-6">
+          <h2 class="text-2xl sm:text-[28px] font-bold text-[#007d96]">
+            Patient Health Record
+          </h2>
+
+          <div class="app-card p-6">
+            <h3 class="text-lg font-bold text-[#0f2933] mb-4">Add Reading</h3>
+            <form onsubmit="handleAddReading(event)" class="space-y-3.5 max-w-2xl">
+              <div>
+                <input id="hr-date" type="date" class="form-input" required />
+              </div>
+              <div>
+                <input id="hr-bp" type="text" placeholder="Blood Pressure (e.g. 120/80)" class="form-input" required />
+              </div>
+              <div>
+                <input id="hr-hr" type="number" placeholder="Heart Rate (bpm)" class="form-input" required />
+              </div>
+              <div>
+                <input id="hr-temp" type="number" step="0.1" placeholder="Temperature (C)" class="form-input" required />
+              </div>
+              <div>
+                <input id="hr-weight" type="number" step="0.1" placeholder="Weight (kg)" class="form-input" required />
+              </div>
+              <div>
+                <input id="hr-height" type="number" step="0.1" placeholder="Height (cm)" class="form-input" required />
+              </div>
+              <div>
+                <input id="hr-spo2" type="number" placeholder="SpO2 (%)" class="form-input" required />
+              </div>
+              <div>
+                <button type="submit" class="btn-teal px-5 py-2.5 text-sm">
+                  Save Reading
+                </button>
+              </div>
+            </form>
+          </div>
+
+          <div class="app-card p-6">
+            <h3 class="text-lg font-bold text-[#0f2933] mb-4">Recorded Readings</h3>
+            <div class="overflow-x-auto">
+              <table class="w-full border-collapse data-table">
+                <thead class="table-header-teal">
+                  <tr>
+                    <th>Date</th>
+                    <th>BP</th>
+                    <th>HR</th>
+                    <th>Temp</th>
+                    <th>Weight</th>
+                    <th>SpO2</th>
+                    <th>BMI</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  ${state.healthReadings
+                    .map((r) => {
+                      const flags = evaluateVitals(r);
+                      return `
+                        <tr>
+                          <td class="whitespace-nowrap">${escapeHtml(r.date)}</td>
+                          <td class="${flags.bpAbnormal ? 'abnormal-cell' : ''}">${escapeHtml(r.bp)}</td>
+                          <td class="${flags.hrAbnormal ? 'abnormal-cell' : ''}">${escapeHtml(r.hr)}</td>
+                          <td class="${flags.tempAbnormal ? 'abnormal-cell' : ''}">${escapeHtml(r.temp)}</td>
+                          <td class="whitespace-nowrap">${escapeHtml(r.weight)} kg</td>
+                          <td class="${flags.spo2Abnormal ? 'abnormal-cell' : ''}">${escapeHtml(r.spo2)}%</td>
+                          <td class="${flags.bmiAbnormal ? 'abnormal-cell' : ''}">${escapeHtml(r.bmi)}</td>
+                        </tr>
+                      `;
+                    })
+                    .join('')}
+                </tbody>
+              </table>
+            </div>
+            <p class="text-xs text-slate-500 mt-2.5">
+              Abnormal values are highlighted in red.
+            </p>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderConsultationsView() {
+      return `
+        <div class="space-y-6">
+          <h2 class="text-2xl sm:text-[28px] font-bold text-[#007d96]">
+            Doctor Consultation History
+          </h2>
+          <div class="app-card p-6">
+            <h3 class="text-lg font-bold text-[#0f2933] mb-4">Past Visits</h3>
+            <div class="overflow-x-auto">
+              <table class="w-full border-collapse data-table">
+                <thead class="table-header-teal">
+                  <tr>
+                    <th>Date</th>
+                    <th>Doctor</th>
+                    <th>Concern</th>
+                    <th>Diagnosis</th>
+                    <th>Treatment</th>
+                    <th>Follow-up</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  ${state.consultations
+                    .map(
+                      (c) => `
+                        <tr>
+                          <td class="whitespace-nowrap">${escapeHtml(c.date)}</td>
+                          <td>${escapeHtml(c.doctor)}</td>
+                          <td>${escapeHtml(c.concern)}</td>
+                          <td>${escapeHtml(c.diagnosis)}</td>
+                          <td>${escapeHtml(c.treatment)}</td>
+                          <td class="whitespace-nowrap">${escapeHtml(c.followup)}</td>
+                        </tr>
+                      `
+                    )
+                    .join('')}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderAppointmentsView() {
+      return `
+        <div class="space-y-6">
+          <h2 class="text-2xl sm:text-[28px] font-bold text-[#007d96]">
+            Appointment Management
+          </h2>
+
+          <div class="app-card p-6">
+            <h3 class="text-lg font-bold text-[#0f2933] mb-4">Book Appointment</h3>
+            <form onsubmit="handleBookAppointment(event)" class="space-y-3.5 max-w-2xl">
+              <div>
+                <input id="apt-doctor" type="text" placeholder="Doctor Name" class="form-input" required />
+              </div>
+              <div>
+                <select id="apt-specialty" class="form-input bg-slate-100">
+                  <option value="General Physician">General Physician</option>
+                  <option value="Cardiology">Cardiology</option>
+                  <option value="Dermatology">Dermatology</option>
+                  <option value="Orthopedics">Orthopedics</option>
+                  <option value="Pediatrics">Pediatrics</option>
+                </select>
+              </div>
+              <div>
+                <input id="apt-date" type="date" class="form-input" required />
+              </div>
+              <div>
+                <input id="apt-time" type="time" class="form-input" required />
+              </div>
+              <div>
+                <select id="apt-mode" class="form-input bg-slate-100">
+                  <option value="In-person">In-person</option>
+                  <option value="Online">Online</option>
+                </select>
+              </div>
+              <div>
+                <textarea id="apt-notes" rows="3" placeholder="Symptom notes" class="form-input"></textarea>
+              </div>
+              <div>
+                <button type="submit" class="btn-teal px-5 py-2.5 text-sm">
+                  Book Appointment
+                </button>
+              </div>
+            </form>
+          </div>
+
+          <div class="app-card p-6">
+            <h3 class="text-lg font-bold text-[#0f2933] mb-4">My Appointments</h3>
+            <div class="overflow-x-auto">
+              <table class="w-full border-collapse data-table">
+                <thead class="table-header-teal">
+                  <tr>
+                    <th>Date</th>
+                    <th>Time</th>
+                    <th>Doctor</th>
+                    <th>Mode</th>
+                    <th>Status</th>
+                    <th>Action</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  ${state.appointments
+                    .map(
+                      (a) => `
+                        <tr>
+                          <td class="whitespace-nowrap">${escapeHtml(a.date)}</td>
+                          <td class="whitespace-nowrap">${escapeHtml(a.time)}</td>
+                          <td>${escapeHtml(a.doctor)}</td>
+                          <td>${escapeHtml(a.mode)}</td>
+                          <td>
+                            <span class="px-2 py-0.5 rounded text-xs font-semibold ${
+                              a.status === 'Booked'
+                                ? 'bg-emerald-100 text-emerald-800'
+                                : 'bg-slate-200 text-slate-600'
+                            }">${escapeHtml(a.status)}</span>
+                          </td>
+                          <td>
+                            ${
+                              a.status === 'Booked'
+                                ? `<button
+                                    type="button"
+                                    onclick="handleCancelAppointment('${a.id}')"
+                                    class="bg-[#c82333] hover:bg-[#a71d2a] text-white font-semibold px-3.5 py-1.5 rounded-lg text-xs"
+                                  >
+                                    Cancel
+                                  </button>`
+                                : `<span class="text-xs text-slate-400">—</span>`
+                            }
+                          </td>
+                        </tr>
+                      `
+                    )
+                    .join('')}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderAlertsView() {
+      return `
+        <div class="space-y-6">
+          <h2 class="text-2xl sm:text-[28px] font-bold text-[#007d96]">
+            Medical Alerts and Notifications
+          </h2>
+          <div class="app-card p-6">
+            ${
+              state.alerts.length
+                ? `<ul class="space-y-2.5 pl-4 list-disc text-[#1e3a44] text-sm sm:text-base mb-5">
+                    ${state.alerts
+                      .map(
+                        (al) => `
+                          <li class="${al.read ? 'text-slate-400' : 'text-[#0f2933] font-medium'}">
+                            ${escapeHtml(al.text)}
+                            ${!al.read ? `<span class="ml-2 inline-block w-2 h-2 rounded-full bg-[#0097b2]"></span>` : ''}
+                          </li>
+                        `
+                      )
+                      .join('')}
+                  </ul>`
+                : `<p class="text-slate-500 text-sm mb-5">No alerts available.</p>`
+            }
+            <button
+              type="button"
+              onclick="handleMarkAllAlertsRead()"
+              class="btn-teal px-5 py-2.5 text-sm"
+            >
+              Mark All as Read
+            </button>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderEmergencyView() {
+      const severeAllergies = state.allergies.filter((a) => a.severity === 'Severe');
+      const activeMeds = state.medications.filter((m) => m.status === 'Active');
+
+      return `
+        <div class="space-y-6">
+          <h2 class="text-2xl sm:text-[28px] font-bold text-[#007d96]">
+            Emergency Medical Information
+          </h2>
+
+          <div class="rounded-2xl bg-[#fdecea] border-l-[6px] border-l-[#d9534f] p-6 sm:p-7 shadow-md text-[#0f2933]">
+            <h3 class="text-lg font-bold text-[#0f2933] mb-4">
+              Critical Details
+            </h3>
+            <div class="space-y-2.5 text-sm sm:text-base">
+              <p>
+                <span class="font-bold">Blood Group:</span> ${escapeHtml(state.profile.bloodGroup)}
+              </p>
+              <p>
+                <span class="font-bold">Severe Allergies:</span>
+                <span class="text-[#c82333] font-bold">
+                  ${severeAllergies.length ? severeAllergies.map((s) => escapeHtml(s.allergen)).join(', ') : 'None'}
+                </span>
+              </p>
+              <p>
+                <span class="font-bold">Emergency Contact:</span> ${escapeHtml(state.profile.emergencyName)} - ${escapeHtml(state.profile.emergencyPhone)}
+              </p>
+              <p>
+                <span class="font-bold">Active Medicines:</span> ${
+                  activeMeds.length
+                    ? activeMeds.map((m) => `${escapeHtml(m.name)} ${escapeHtml(m.dose)}`).join(', ')
+                    : 'None'
+                }
+              </p>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderReportsView() {
+      const q = state.filters.reportSearch.toLowerCase();
+      const filtered = state.reports.filter(
+        (r) =>
+          !q ||
+          r.fileName.toLowerCase().includes(q) ||
+          r.category.toLowerCase().includes(q) ||
+          r.date.includes(q)
+      );
+
+      return `
+        <div class="space-y-6">
+          <h2 class="text-2xl sm:text-[28px] font-bold text-[#007d96]">
+            Medical Report Management
+          </h2>
+
+          <div class="app-card p-6">
+            <h3 class="text-lg font-bold text-[#0f2933] mb-4">Upload Report</h3>
+            <form onsubmit="handleUploadReport(event)" class="space-y-3.5 max-w-2xl">
+              <div>
+                <input
+                  id="rep-file"
+                  type="file"
+                  accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png"
+                  class="form-input"
+                  required
+                />
+              </div>
+              <div>
+                <select id="rep-category" class="form-input bg-slate-100">
+                  <option value="Blood Test">Blood Test</option>
+                  <option value="X-Ray">X-Ray</option>
+                  <option value="Prescription">Prescription</option>
+                  <option value="Scan / MRI">Scan / MRI</option>
+                  <option value="Discharge Summary">Discharge Summary</option>
+                </select>
+              </div>
+              <div>
+                <button type="submit" class="btn-teal px-5 py-2.5 text-sm">
+                  Upload
+                </button>
+              </div>
+              <p class="text-xs text-slate-500">
+                PDF, JPEG or PNG up to 25 MB. Only file details are stored in this prototype.
+              </p>
+            </form>
+          </div>
+
+          <div class="app-card p-6">
+            <h3 class="text-lg font-bold text-[#0f2933] mb-4">Uploaded Reports</h3>
+            <div class="mb-4">
+              <input
+                type="text"
+                placeholder="Search by name"
+                value="${escapeHtml(state.filters.reportSearch)}"
+                oninput="state.filters.reportSearch = this.value; saveState(); render();"
+                class="form-input max-w-xs"
+              />
+            </div>
+
+            <div class="overflow-x-auto">
+              <table class="w-full border-collapse data-table">
+                <thead class="table-header-teal">
+                  <tr>
+                    <th>Date</th>
+                    <th>File Name</th>
+                    <th>Category</th>
+                    <th>Size</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  ${
+                    filtered.length
+                      ? filtered
+                          .map(
+                            (r) => `
+                              <tr>
+                                <td class="whitespace-nowrap">${escapeHtml(r.date)}</td>
+                                <td>${escapeHtml(r.fileName)}</td>
+                                <td>${escapeHtml(r.category)}</td>
+                                <td class="whitespace-nowrap">${escapeHtml(r.size)}</td>
+                              </tr>
+                            `
+                          )
+                          .join('')
+                      : `<tr><td colspan="4" class="text-center text-slate-500 py-4">No uploaded reports match your search.</td></tr>`
+                  }
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderAdminView() {
+      const s = state.adminStats;
+      return `
+        <div class="space-y-6">
+          <h2 class="text-2xl sm:text-[28px] font-bold text-[#007d96]">
+            Admin Panel
+          </h2>
+
+          <div class="app-card p-6">
+            <h3 class="text-lg font-bold text-[#0f2933] mb-3">System Statistics</h3>
+            <div class="flex flex-wrap items-center gap-x-6 gap-y-2 text-sm sm:text-base text-[#1e3a44]">
+              <span><strong class="font-bold text-[#0f2933]">Total Patients:</strong> ${escapeHtml(s.totalPatients)}</span>
+              <span class="text-slate-300">|</span>
+              <span><strong class="font-bold text-[#0f2933]">Doctors:</strong> ${escapeHtml(s.doctors)}</span>
+              <span class="text-slate-300">|</span>
+              <span><strong class="font-bold text-[#0f2933]">Total Logins:</strong> ${escapeHtml(s.totalLogins)}</span>
+            </div>
+          </div>
+
+          <div class="app-card p-6">
+            <h3 class="text-lg font-bold text-[#0f2933] mb-4">Audit Log</h3>
+            <div class="overflow-x-auto mb-5">
+              <table class="w-full border-collapse data-table">
+                <thead class="table-header-teal">
+                  <tr>
+                    <th>Time</th>
+                    <th>User</th>
+                    <th>Role</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  ${state.auditLogs
+                    .map(
+                      (log) => `
+                        <tr>
+                          <td class="whitespace-nowrap">${escapeHtml(log.time)}</td>
+                          <td>${escapeHtml(log.user)}</td>
+                          <td>${escapeHtml(log.role)}</td>
+                        </tr>
+                      `
+                    )
+                    .join('')}
+                </tbody>
+              </table>
+            </div>
+
+            <button
+              type="button"
+              onclick="handleClearAllData()"
+              class="bg-[#c82333] hover:bg-[#a71d2a] text-white font-semibold px-4 py-2 rounded-lg text-sm shadow-sm transition"
+            >
+              Clear All Data
+            </button>
+          </div>
+        </div>
+      `;
+    }
+
+    // ==================== MAIN RENDER ORCHESTRATOR ====================
+
+    function renderActiveModule() {
+      switch (state.activeTab) {
+        case 'home':
+          return renderHomeView();
+        case 'dashboard':
+          return renderDashboardView();
+        case 'profile':
+          return renderProfileView();
+        case 'history':
+          return renderMedicalHistoryView();
+        case 'allergies':
+          return renderAllergiesView();
+        case 'medications':
+          return renderMedicationsView();
+        case 'records':
+          return renderHealthRecordsView();
+        case 'consultations':
+          return renderConsultationsView();
+        case 'appointments':
+          return renderAppointmentsView();
+        case 'alerts':
+          return renderAlertsView();
+        case 'emergency':
+          return renderEmergencyView();
+        case 'reports':
+          return renderReportsView();
+        case 'admin':
+          return renderAdminView();
+        default:
+          return renderDashboardView();
+      }
+    }
+
+    function render() {
+      const root = document.getElementById('app');
+      if (!root) return;
+
+      if (!state.currentUser) {
+        if (state.authScreen === 'register') {
+          root.innerHTML = renderRegisterView();
+        } else if (state.authScreen === 'forgot') {
+          root.innerHTML = renderForgotPasswordView();
+        } else {
+          root.innerHTML = renderLoginView();
+        }
+        return;
+      }
+
+      root.innerHTML = `
+        ${renderHeader()}
+        <main class="flex-1 max-w-6xl w-full mx-auto px-4 py-7">
+          ${renderActiveModule()}
+        </main>
+        ${renderFooter()}
+      `;
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      render();
+    });
+  </script>
+</body>
+</html>
